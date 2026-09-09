@@ -1,0 +1,13 @@
+# ローカルで `local` プロファイル実行するための PostgreSQL。
+#   docker compose up -d
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+# （テストは Testcontainers が自動でコンテナを起動するため、これは不要）
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: taskmaster
+      POSTGRES_USER: taskmaster
+      POSTGRES_PASSWORD: taskmaster
+    ports:
+      - "5432:5432"

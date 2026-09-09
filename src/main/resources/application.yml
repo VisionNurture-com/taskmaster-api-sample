@@ -1,0 +1,9 @@
+# 本番プロファイル（テストでは Testcontainers / H2 が設定を上書きする）
+spring:
+  application:
+    name: taskmaster
+
+# 外部通知 API（テスト時は WireMock が自動オーバーライド）
+notification:
+  api:
+    base-url: http://localhost:8081

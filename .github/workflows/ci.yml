@@ -1,0 +1,68 @@
+# .github/workflows/ci.yml
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # 既定 20 分。未設定時の GitHub 既定は 360 分で、ハングすると 1 回で 6 時間ぶんを占有する。
+    # 本リポジトリは PRIVATE のため Actions 時間がアカウントの月次無料枠を消費する。
+    timeout-minutes: 20
+    # DB は Testcontainers が起動する。GitHub-hosted の ubuntu ランナーは Docker を同梱しているため、
+    # services: の PostgreSQL や SPRING_DATASOURCE_* は不要（AbstractIntegrationTest が
+    # @DynamicPropertySource で Testcontainers のコンテナを datasource に配線する）。
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Cache Maven packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      # 単体テスト（Surefire）
+      - name: Unit Tests
+        run: ./mvnw test -B
+
+      # 統合テスト（Failsafe）+ JaCoCo。DB は Testcontainers が起動する
+      - name: Integration Tests + Coverage
+        run: ./mvnw verify -DskipUnitTests -B
+
+      # カバレッジレポート生成
+      - name: Generate Coverage Report
+        run: ./mvnw jacoco:report -B
+
+      # ミューテーションテスト（PITest）
+      - name: Mutation Tests
+        run: ./mvnw org.pitest:pitest-maven:mutationCoverage -B
+
+      # カバレッジレポートをアーティファクトとしてアップロード
+      - name: Upload Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: target/site/jacoco/
+
+      # PITestレポートをアーティファクトとしてアップロード
+      - name: Upload Mutation Report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: target/pit-reports/

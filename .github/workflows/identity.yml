@@ -1,0 +1,38 @@
+# .github/workflows/identity.yml
+name: identity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  identity:
+    # 公開リポジトリでだけ実行する。作業用リポジトリでは skip される。
+    if: github.repository_owner == 'VisionNurture-com'
+    runs-on: ubuntu-latest
+    # 既定 20 分。未設定時の GitHub 既定は 360 分で、ハングすると 1 回で 6 時間ぶんを占有する。
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check commit identity
+        env:
+          EXPECTED: TechBizPlusD <blog@techbizplusd.com>
+        run: |
+          bad=$(git log --format='%H %an <%ae> / %cn <%ce>' \
+            | grep -v "$EXPECTED / $EXPECTED" || true)
+          if [ -n "$bad" ]; then
+            echo "想定外の author / committer を含むコミットがあります（期待: $EXPECTED）:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "全コミットが $EXPECTED です"

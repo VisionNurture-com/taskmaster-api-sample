@@ -1,0 +1,8 @@
+{
+  "request": { "method": "GET", "url": "/events" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "text/event-stream" },
+    "body": "id:1\nevent:task-created\ndata:{\"id\":1}\n\nid:2\nevent:task-created\ndata:{\"id\":2}\n\n"
+  }
+}

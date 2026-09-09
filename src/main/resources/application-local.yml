@@ -1,0 +1,13 @@
+# ローカル実行用プロファイル。docker compose で起動した PostgreSQL へ接続する。
+# 使い方:
+#   docker compose up -d
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/taskmaster}
+    username: ${SPRING_DATASOURCE_USERNAME:taskmaster}
+    password: ${SPRING_DATASOURCE_PASSWORD:taskmaster}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
