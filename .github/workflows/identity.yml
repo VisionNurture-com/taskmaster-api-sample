@@ -12,8 +12,6 @@ permissions:
 
 jobs:
   identity:
-    # 公開リポジトリでだけ実行する。作業用リポジトリでは skip される。
-    if: github.repository_owner == 'VisionNurture-com'
     runs-on: ubuntu-latest
     # 既定 20 分。未設定時の GitHub 既定は 360 分で、ハングすると 1 回で 6 時間ぶんを占有する。
     timeout-minutes: 20
@@ -27,7 +25,15 @@ jobs:
       - name: Check commit identity
         env:
           EXPECTED: TechBizPlusD <blog@techbizplusd.com>
+          OWNER: ${{ github.repository_owner }}
         run: |
+          # 検査するのは公開リポジトリだけ。作業用リポジトリでは何もせず通す。
+          # job ごと skip すると run 全体が skipped になり、CI の色を見る側から
+          # 「失敗」と区別できなくなるため、job は走らせて中で分岐する。
+          if [ "$OWNER" != "VisionNurture-com" ]; then
+            echo "作業用リポジトリ（$OWNER）のため検査しません"
+            exit 0
+          fi
           bad=$(git log --format='%H %an <%ae> / %cn <%ce>' \
             | grep -v "$EXPECTED / $EXPECTED" || true)
           if [ -n "$bad" ]; then
